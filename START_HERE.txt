@@ -1,0 +1,38 @@
+AD371 WEEK 10 — STRANGLER FIG PROTOTYPE
+
+1) Extract the ZIP into C:\Users\mozog\Projects\AD371\
+2) Open PowerShell inside AD371_Week10_Strangler_Fig_Prototype.
+3) Start Docker Desktop first.
+4) Run these commands ONE GROUP AT A TIME (and check output):
+
+Copy-Item .\gateway\legacy.conf .\gateway\active.conf -Force
+docker compose up --build -d
+docker compose ps
+
+5) Open http://localhost:8080 and test legacy routes:
+
+curl.exe -i http://localhost:8080/api/users
+curl.exe -i http://localhost:8080/api/orders
+curl.exe -i http://localhost:8080/api/inventory
+
+6) Copy inventory data into the separate modern service database:
+
+docker compose --profile migration run --rm snapshot
+
+7) Cut over inventory traffic (the public URL does not change):
+
+.\scripts\cutover.ps1
+curl.exe -i http://localhost:8080/api/inventory
+
+8) Stop legacy and verify 502 for users while inventory stays 200:
+
+docker compose stop legacy
+curl.exe -i --max-time 5 http://localhost:8080/api/users
+curl.exe -i --max-time 5 http://localhost:8080/api/inventory
+docker compose start legacy
+
+9) See README.md and docs/video-script.md for the complete rubric and recording.
+
+IMPORTANT: AI-local integration tests passed (4/4). Docker-specific results must
+be verified in your PowerShell. No GitHub repository has been created by the
+assistant. Do not claim video/DevTools checks completed before running them.

@@ -1,0 +1,22 @@
+digraph G {
+  graph [fontname="Arial", rankdir=LR, bgcolor="#ffffff", pad="0.3", label="Database transfer: one-time snapshot, not live CDC", labelloc="b", fontcolor="#536778", fontsize=17, nodesep="0.45", ranksep="0.75", splines=polyline, outputorder=edgesfirst];
+  node [fontname="Arial", fontsize=18, shape=box, style="rounded,filled", color="#273e5a", fontcolor="#f4f7fd", penwidth=1.8, margin="0.22,0.16"];
+  edge [fontname="Arial", fontsize=13, color="#8ba4bf", fontcolor="#4c6578", penwidth=2.5, arrowsize=0.9];
+  browser [label="Client + Dashboard\nlocalhost:8080",fillcolor="#1d416c"];
+  gw [label="Nginx Gateway\nSingle public entry\nGraceful config reload",fillcolor="#196878"];
+  subgraph cluster_legacy {
+    label="LEGACY ZONE — private Docker network"; labelloc="t"; fontsize=18; fontname="Arial"; fontcolor="#65482e"; color="#cb9856"; style="rounded,dashed";
+    legacy [label="Legacy Monolith\n/api/users\n/api/orders\n/api/inventory (before)",fillcolor="#916334"];
+    legacy_db [label="SQLite DB\nUsers • Orders\nOriginal inventory",fillcolor="#916334"];
+    legacy -> legacy_db [label="owns"];
+  }
+  subgraph cluster_modern {
+    label="MODERN ZONE — private Docker network"; labelloc="t"; fontsize=18; fontname="Arial"; fontcolor="#196b61"; color="#36a592"; style="rounded,dashed";
+    modern [label="Inventory Service\n/api/inventory (after)\nv2 response",fillcolor="#22766a"];
+    modern_db [label="Separate SQLite DB\nInventory v2 only",fillcolor="#22766a"];
+    modern -> modern_db [label="owns"];
+  }
+  browser -> gw [label="HTTP 8080"];
+  gw -> legacy [label="users + orders\nlegacy inventory",color="#d29a55",fontcolor="#926326"];
+  gw -> modern [label="modern inventory\nafter cutover",color="#218f84",fontcolor="#176158"];
+}
