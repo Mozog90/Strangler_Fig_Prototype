@@ -10,13 +10,13 @@ A small, self-contained demonstration of **incremental application modernization
 
 The diagram was authored for this project; its editable source is `docs/architecture.dot`.
 
-| Component | Purpose | Public port? |
-| --- | --- | --- |
-| Nginx gateway | Single public route; serves dashboard; switches inventory traffic using a graceful reload | `127.0.0.1:8080` |
-| Legacy Python service | `/api/users`, `/api/orders`, original `/api/inventory` | No |
-| Modern Python service | Extracted `/api/inventory` returning a different schema and `X-Served-By` header | No |
-| Two independent SQLite databases | Legacy and modern services own different DB files, on different Docker volumes | No |
-| Snapshot migration job | Copies and transforms legacy inventory into modern DB *once* before cutover | No |
+| Component                        | Purpose                                                                                   | Public port?     |
+| -------------------------------- | ----------------------------------------------------------------------------------------- | ---------------- |
+| Nginx gateway                    | Single public route; serves dashboard; switches inventory traffic using a graceful reload | `127.0.0.1:8080` |
+| Legacy Python service            | `/api/users`, `/api/orders`, original `/api/inventory`                                    | No               |
+| Modern Python service            | Extracted `/api/inventory` returning a different schema and `X-Served-By` header          | No               |
+| Two independent SQLite databases | Legacy and modern services own different DB files, on different Docker volumes            | No               |
+| Snapshot migration job           | Copies and transforms legacy inventory into modern DB _once_ before cutover               | No               |
 
 **Demo contract:** the customer continues using `http://localhost:8080/api/inventory` before and after cutover. A JSON `served_by` value and `X-Served-By` header identify the backend. The response schema changes from version 1 to version 2 to make the extracted service visible in the exercise. In a real system, compatibility adapters or a versioned API would be needed to avoid breaking existing clients.
 
@@ -71,7 +71,7 @@ curl.exe -i http://localhost:8080/api/users
 curl.exe http://localhost:8080/api/routing
 ```
 
-Expected: inventory comes from `Modernized Microservice` with `schema_version: 2` and `quantity_available`, while users stay on `Legacy Monolith`. The URL remains the same. The script validates the gateway config then sends Nginx a **graceful reload**, so existing requests can finish while new workers use the new config. This demonstrates a *routing* cutover, not production-grade zero-downtime data migration.
+Expected: inventory comes from `Modernized Microservice` with `schema_version: 2` and `quantity_available`, while users stay on `Legacy Monolith`. The URL remains the same. The script validates the gateway config then sends Nginx a **graceful reload**, so existing requests can finish while new workers use the new config. This demonstrates a _routing_ cutover, not production-grade zero-downtime data migration.
 
 If PowerShell blocks `.ps1` scripts because of an execution policy, use these exact commands instead of running `cutover.ps1`:
 
@@ -135,18 +135,18 @@ python tests/local_integration.py
 
 ## QA Checklist / Evidence
 
-| Check | Expected | Status |
-| --- | --- | --- |
-| Legacy `/api/users`, `/api/orders` via gateway | 200, legacy payload | Passed in local Nginx integration test; verify Docker |
-| Inventory before cutover | 200, legacy schema v1 | Passed locally; verify Docker |
-| One-time snapshot import | Two rows in separate modern DB | Passed locally; verify Docker |
-| Inventory after cutover | 200, modern schema v2, same public URL | Passed locally; verify Docker |
-| Legacy stopped | Users 502 JSON; inventory 200 | Passed locally; verify Docker |
-| Unknown `/api/` route | 404 JSON | Passed locally; verify Docker |
-| Dashboard served by gateway | 200 HTML | Passed locally; verify Docker |
-| DevTools single-origin Network | Only `localhost:8080` | Manual browser check pending |
-| Browser Console | No unhandled JavaScript errors | Manual browser check pending |
-| Responsive desktop and mobile | Usable 1920 and 320px layouts | Manual browser check pending |
+| Check                                          | Expected                               | Status                                                |
+| ---------------------------------------------- | -------------------------------------- | ----------------------------------------------------- |
+| Legacy `/api/users`, `/api/orders` via gateway | 200, legacy payload                    | Passed in local Nginx integration test; verify Docker |
+| Inventory before cutover                       | 200, legacy schema v1                  | Passed locally; verify Docker                         |
+| One-time snapshot import                       | Two rows in separate modern DB         | Passed locally; verify Docker                         |
+| Inventory after cutover                        | 200, modern schema v2, same public URL | Passed locally; verify Docker                         |
+| Legacy stopped                                 | Users 502 JSON; inventory 200          | Passed locally; verify Docker                         |
+| Unknown `/api/` route                          | 404 JSON                               | Passed locally; verify Docker                         |
+| Dashboard served by gateway                    | 200 HTML                               | Passed locally; verify Docker                         |
+| DevTools single-origin Network                 | Only `localhost:8080`                  | Manual browser check pending                          |
+| Browser Console                                | No unhandled JavaScript errors         | Manual browser check pending                          |
+| Responsive desktop and mobile                  | Usable 1920 and 320px layouts          | Manual browser check pending                          |
 
 Capture terminal, DevTools, and dashboard evidence while recording your video. Document any failure honestly rather than ticking it off as a pass.
 
@@ -156,7 +156,7 @@ Detailed phased plan, tool suitability, data synchronization limitations, rollba
 
 **Migration strategy:** Assess → establish gateway and baselines → migrate inventory data → extract inventory into its own service → validate through shadow/canary traffic → redirect inventory route → monitor and roll back if necessary → migrate remaining domains → retire monolith when safe.
 
-**Two real migration technologies evaluated:** AWS Application Migration Service (moves servers to AWS with little or no application change; does *not* extract business domains) and AWS Database Migration Service (database full-load and, where supported, CDC replication; does *not* split monolith code). Debezium is also discussed as an option for row-level PostgreSQL CDC. The demo uses **Python + SQLite** and does **not** deploy any of these enterprise services.
+**Two real migration technologies evaluated:** AWS Application Migration Service (moves servers to AWS with little or no application change; does _not_ extract business domains) and AWS Database Migration Service (database full-load and, where supported, CDC replication; does _not_ split monolith code). Debezium is also discussed as an option for row-level PostgreSQL CDC. The demo uses **Python + SQLite** and does **not** deploy any of these enterprise services.
 
 ## AI Use & Modernization Audit
 
@@ -190,3 +190,23 @@ See [docs/video-script.md](docs/video-script.md) for a 5–7 minute walkthrough 
 - [AWS Application Migration Service overview](https://aws.amazon.com/migration-and-modernization/applications/)
 - [AWS Database Migration Service CDC tasks](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html)
 - [Debezium PostgreSQL connector documentation](https://debezium.io/documentation/reference/stable/connectors/postgresql.html)
+
+## Student-Verified Docker QA Results
+
+The following checks were completed using Docker Desktop and Chrome:
+
+- Legacy API routes returned HTTP 200 through Nginx.
+- Inventory snapshot copied and validated 2 records.
+- Inventory cutover to the modern service passed.
+- Stopping the legacy service returned HTTP 502 for users.
+- Modern inventory remained available with HTTP 200.
+- Restarting the legacy service restored normal operation.
+- Rolling inventory back to legacy passed.
+- Switching inventory to modern again passed.
+- Chrome Network requests returned HTTP 200 through port 8080.
+- Chrome Console showed no JavaScript errors.
+- Dashboard displayed correctly at 768px.
+
+The 320px mobile layout check is still pending.
+
+The prototype uses a one-time database snapshot, not live synchronization.
